@@ -11,18 +11,7 @@
 
 using namespace std;
 
-struct CorpusState
-{
-    unordered_set<string> stopWords;
-    vector<Document> docs;
-    unordered_map<string, int> df;
-    unordered_map<string, double> idf;
-};
-
-void buildCorpus(const string& folderPath, const string& stopWordsPath, CorpusState& state);
 bool isClose(double actual, double expected, double eps = 1e-6);
-void testPhase1(const unordered_set<string>& stopWords);
-void testPhase2(const CorpusState& state);
 void testPhase12(const SearchEngine& engine);
 void testPhase3(const SearchEngine& engine);
 string resolvePath(const string& relativePath);
@@ -49,103 +38,6 @@ string resolvePath(const string& relativePath)
 bool isClose(double actual, double expected, double eps)
 {
     return abs(actual - expected) < eps;
-}
-
-void buildCorpus(const string& folderPath, const string& stopWordsPath, CorpusState& state)
-{
-    state.stopWords.clear();
-    state.docs.clear();
-    state.df.clear();
-    state.idf.clear();
-    state.stopWords = loadStopWords(stopWordsPath);
-    vector<RawFile> rawFiles = readAllTxtFiles(folderPath);
-    for (const auto& rf : rawFiles)
-    {
-        vector<string> tokens = preprocess(rf.content, state.stopWords);
-        if (tokens.empty())
-        {
-            continue;
-        }
-        Document doc;
-        doc.id = state.docs.size();
-        doc.filename = rf.filename;
-        doc.content = rf.content;
-        for (const auto& token: tokens)
-        {
-            doc.termCount[token]++;
-            doc.tokenCount++;
-        }
-        state.docs.push_back(doc);
-    }
-    if (state.docs.empty())
-        throw::runtime_error("\n\n\n[Error] Khong tim thay file hop le!!!\n\n");
-    state.df = computeDF(state.docs);
-    state.idf = computeIDF(state.df, static_cast<int>(state.docs.size()));
-    computeTFIDFAndNorm(state.docs, state.idf);
-}
-
-void testPhase1(const unordered_set<string>& stopWords)
-{
-    cout << "=== CHAY KIEM THU CHANG 1 ===\n";
-    auto t1 = tokenize("Hello, MACHINE learning!!!");
-    assert((t1 == vector<string>{"hello", "machine", "learning"}));
-
-    auto t2 = tokenize("C++ and C#");
-    assert((t2 == vector<string>{"c++", "and", "c#"}));
-
-    auto t3 = tokenize("data-base");
-    // for (const string& x: t3)
-    //     cout << x << "\n";
-    assert((t3 == vector<string>{"data", "base"}));
-
-    auto t4 = tokenize("      \n\t    ");
-    assert(t4.empty());
-
-    auto p1 = preprocess("machine learning is a branch of artificial intelligence", stopWords);
-    assert((p1 == vector<string>{"machine", "learning", "branch", "artificial", "intelligence"}));
-    assert(p1.size() == 5);
-    cout <<"\n\n\n[PASSED] Da vuot qua tat ca cac testcases chang 1!!!!\n\n\n";
-}
-
-void testPhase2(const CorpusState& state)
-{
-    int n = static_cast<int>(state.docs.size());
-    assert(n == 3);
-    for (const auto& [word, freq] : state.df)
-    {
-        assert(freq >= 1 && freq <= n);
-        double idfval = state.idf.at(word);
-        assert(isfinite(idfval) && idfval >= 1);
-    }
-
-    assert(state.df.at("machine") == 2);
-    assert(state.df.at("learning") == 1);
-    assert(state.df.at("vision") == 1);
-    assert(state.df.at("python") == 1);
-    assert(state.df.at("code") == 1);
-
-    assert(isClose(state.idf.at("machine"), 1.287682072));
-    assert(isClose(state.idf.at("learning"), 1.693147181));
-    assert(isClose(state.idf.at("vision"), 1.693147181));
-    assert(isClose(state.idf.at("python"), 1.693147181));
-    assert(isClose(state.idf.at("code"), 1.693147181));
-
-    const Document& d1 = state.docs[0];
-    assert(isClose(d1.weights.at("machine"), 0.858454715));
-    assert(isClose(d1.weights.at("learning"), 0.564382394));
-    assert(isClose(d1.norm, 1.027362));
-
-    const Document& d2 = state.docs[1];
-    assert(isClose(d2.weights.at("machine"), 0.6438410362));
-    assert(isClose(d2.weights.at("vision"), 0.8465735903));
-    assert(isClose(d2.norm, 1.063587384));
-
-    const Document& d3 = state.docs[2];
-    assert(isClose(d3.weights.at("python"), 0.8465735903));
-    assert(isClose(d3.weights.at("code"), 0.8465735903));
-    assert(isClose(d3.norm, 1.197235853));
-
-    cout <<"\n\n\n[PASSED] Da vuot qua tat ca cac testcase chang 2!!!!\n\n\n";
 }
 
 void testPhase12(const SearchEngine& engine)
