@@ -81,12 +81,12 @@ vector<TokenSpan> tokenizeWithSpans(const string& text)
             if (isAllAlpha(currentToken))
             {
                 if (i + 1 < n && text[i] == '+' && text[i + 1] == '+' &&
-                    (i + 2 == n || !isalnum(text[i + 2])))
+                    (i + 2 == n || !isAsciiAlnum(text[i + 2])))
                     {
                         currentToken += "++";
                         i++;
                     }
-                else if (text[i] == '#' && (i + 1 == n || !isalnum(text[i + 1])))
+                else if (text[i] == '#' && (i + 1 == n || !isAsciiAlnum(text[i + 1])))
                     currentToken += '#';
             }
             if (!currentToken.empty())
