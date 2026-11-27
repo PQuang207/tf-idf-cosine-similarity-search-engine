@@ -42,42 +42,11 @@ unordered_set<string> loadStopWords(const string& filepath)
 
 vector<string> tokenize(const string& text)
 {
+    vector<TokenSpan> spans = tokenizeWithSpans(text);
     vector<string> tokens;
-    string currentToken;
-    size_t n = text.size();
-    for (size_t i = 0; i < n; i++)
-    {
-        char c = text[i];
-        if (isAsciiAlnum(c))
-        {
-            unsigned char uc= static_cast<unsigned char>(c);
-            currentToken += static_cast<char>(tolower(uc));
-        }
-        else
-        {
-            if (isAllAlpha(currentToken))
-            {
-                if (i + 1 < n && text[i] == '+' && text[i + 1] == '+' &&
-                    (i + 2 == n || !isAsciiAlnum(text[i + 2])))
-                    {
-                        currentToken += "++";
-                        i += 1;
-                    }
-                else if (text[i] == '#' && (i + 1 == n || !isAsciiAlnum(text[i+1])))
-                    currentToken += '#';
-            }
-            if (!currentToken.empty())
-            {
-                tokens.push_back(currentToken);
-                currentToken.clear();
-            }
-        }
-    }
-    if (!currentToken.empty())
-    {
-        tokens.push_back(currentToken);
-        currentToken.clear();
-    }
+    tokens.reserve(spans.size());
+    for (const auto& x: spans)
+        tokens.push_back(x.text);
     return tokens;
 }
 
@@ -89,4 +58,45 @@ vector<string> preprocess(const string& text, const unordered_set<string>& stopW
         if (stopWords.find(token) == stopWords.end())
             cleanTokens.push_back(token);
     return cleanTokens;
+}
+
+vector<TokenSpan> tokenizeWithSpans(const string& text)
+{
+    vector<TokenSpan> spans;
+    string currentToken;
+    size_t tokenStart = 0;
+    auto n = text.size();
+    for (size_t i = 0; i < n; i++)
+    {
+        char c = text[i];
+        if (isAsciiAlnum(c))
+        {
+            if (currentToken.empty())
+                tokenStart = i;
+            unsigned char uc = static_cast<unsigned char>(c); 
+            currentToken += tolower(uc); // can kiem tra lai tolower
+        }
+        else
+        {
+            if (isAllAlpha(currentToken))
+            {
+                if (i + 1 < n && text[i] == '+' && text[i + 1] == '+' &&
+                    (i + 2 == n || !isalnum(text[i + 2])))
+                    {
+                        currentToken += "++";
+                        i++;
+                    }
+                else if (text[i] == '#' && (i + 1 == n || !isalnum(text[i + 1])))
+                    currentToken += '#';
+            }
+            if (!currentToken.empty())
+            {
+                spans.push_back({currentToken, tokenStart, currentToken.size()});
+                currentToken.clear();
+            }
+        }
+    }
+    if (!currentToken.empty())
+        spans.push_back({currentToken, tokenStart, currentToken.size()});
+    return spans;
 }
