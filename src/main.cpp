@@ -9,6 +9,7 @@
 #include <cassert>
 #include <filesystem>
 #include <fstream>
+#include <sstream>
 
 using namespace std;
 
@@ -18,15 +19,64 @@ bool isClose(double actual, double expected, double eps = 1e-6);
 string resolvePath(const string& relativePath);
 void printSearchResponse(const SearchEngine& engine, const string& query, int k, bool compareWithBaseline);
 void Check(const SearchEngine& engine, const string& query, int k);
-void runAllTests(const std::string& toyFolder, const std::string& stopWordsPath);
+void runAllTests(const string& toyFolder, const string& stopWordsPath);
 
 int main()
 {
     string toyPath = resolvePath("data/toy");
     string stopWordsPath = resolvePath("stopWords.txt");
+
     runAllTests(toyPath, stopWordsPath);
     SearchEngine engine;
+    auto startTime = chrono::steady_clock::now();
     engine.build(toyPath, stopWordsPath);
+    auto endTime = chrono::steady_clock::now();
+    double buildMs = chrono::duration<double, milli>(endTime - startTime).count();
+    cout << "================= MINI SEARCH ENGINE =================\n";
+    cout << "Thu muc chua du lieu: " << toyPath << "\n";
+    cout << "So tai lieu hop le: " << engine.getDocument().size() << "| Loai: " << engine.getSkippedFilesCount() << "\n";
+    cout << "Kich thuoc tu vung: " << engine.getDF().size() << "\n";
+    cout << fixed << setprecision(4) << "Thoi gian build: " << buildMs << " ms\n";
+    cout << "------------------------------------------------------\n";
+    cout << "Lenh: \n";
+    cout << "  Nhap cau truy van bat ky va nhan Enter de tim kiem.\n";
+    cout << "  '/k <so>' de doi so luong ket qua Top K(default k = 5)\n";
+    cout << "  '/compare' de bat/tat doi chieu truc tiep voi Baseline\n";
+    cout << "  '/exit' de tat chuong trinh\n";
+    cout << "======================================================\n";
+
+    int currentK = 5;
+    bool compareMode = true;
+    string input;
+    while (1)
+    {
+        cout << "k = " << currentK << "\n";
+        cout << "Compare mode : " << ((compareMode) ? "ON" : "OFF" )<< "\n";
+        cout << "Nhap input: \n";
+        if (!getline(cin, input))
+            break;
+        if (input == "/exit")
+            break;
+        if (input == "/compare")
+        {
+            compareMode = !compareMode;
+            continue;
+        }
+        if (input.rfind("/k", 0) == 0 || input == "/k")
+        {
+            istringstream iss(input.substr(2));
+            int newK = 0;
+            string extra;
+            if (iss >> newK && !(iss >> extra) && newK > 0)
+            {
+                currentK = newK;
+                cout << "Cap nhat top k = " << newK << " thanh cong!!!\n";
+            }
+            else
+                cout << "Cu phap khong hop le!!!\n";
+            continue;
+        }
+    }
     return 0;
 }
 
