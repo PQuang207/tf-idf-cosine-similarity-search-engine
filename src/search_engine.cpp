@@ -222,21 +222,103 @@ string SearchEngine::generateSnippet(const string& content,
     vector<TokenSpan> spans = tokenizeWithSpans(content);
     size_t matchStart = string::npos;
     size_t matchEnd = 0;
+    double bestWeight = -1000000000;
     for (const auto& sp : spans)
     {
-        if (queryWeights.find(sp.text) != queryWeights.end())
+        auto it = queryWeights.find(sp.text);
+        if (it != queryWeights.end() && bestWeight < it->second)
         {
+            bestWeight = it->second;
             matchStart = sp.start;
             matchEnd = sp.start + sp.length;
-            break;
         }
     }
     if (matchStart == string::npos)
     {
         size_t len = min(content.size(), windowRadius * 2);
-        string head = flattenWhiteSpace(content.(0, len));
+        string head = flattenWhiteSpace(content.substr(0, len));
         if (len < content.size())
             head += "...";
         return "[Trich tai lieu] " + head;
     }
+    size_t winStart = matchStart > windowRadius ? matchStart - windowRadius : 0;
+    size_t winEnd = min(content.size(), matchEnd + windowRadius);
+    if (winStart > 0 && !isspace(static_cast<unsigned char>(content[winStart - 1])))
+    {
+        while (winStart < matchStart && !isspace(static_cast<unsigned char>(content[winStart])))
+            winStart++;
+        while (winStart < matchStart && isspace(static_cast<unsigned char>(content[winStart])))
+            winStart++;
+    }
+    if (winEnd < content.size() && !isspace(static_cast<unsigned char>(content[winEnd + 1])))
+    {
+        while (winEnd > matchEnd && !isspace(static_cast<unsigned char>(content[winEnd])))
+            winEnd--;
+        while (winEnd > matchEnd && isspace(static_cast<unsigned char>(content[winEnd])))
+            winEnd--;
+    }
+    string snippet = flattenWhiteSpace(content.substr(winStart, winEnd - winStart));
+    if (winStart > 0)
+        snippet = "..." + snippet;
+    if (winEnd < content.size())
+        snippet += "...";
+    return snippet;
+}
+
+SearchResponse SearchEngine::searchIndexed(const string& rawQuery, int k) const
+{
+    if (!isBuilt)
+        throw::runtime_error("\n\n\n[Error] Search engine chua duoc build!!!!\n\n\n");
+    auto startTime = chrono::steady_clock::now();
+    SearchResponse response;
+
+    if (k <= 0)
+        return response;
+    response.queryVec = vectorizeQuery(rawQuery);
+
+    if (response.queryVec.weights.size() == 0 || response.queryVec.norm <= 0)
+    {
+        auto endTime = chrono::steady_clock::now();
+        response.elapsedMs = chrono::duration<double, milli>(endTime - startTime).count();
+        return response;
+    }
+
+    unordered_set<int> candidateId;
+    for (const auto& [word, weight]: response.queryVec.weights)
+    {
+        auto it = postings.find(word);
+        if (it != postings.end())
+        {
+            for (int id : it->second)
+                candidateId.insert(id);
+        }
+    }
+    response.candidateCount = candidateId.size();
+    vector<SearchResult> allResults;
+    allResults.reserve(candidateId.size());
+    for (int docId : candidateId)
+    {
+        double score = computeCosine(
+            response.queryVec.weights, response.queryVec.norm,
+            docs[docId].weights, docs[docId].norm
+        );
+        if (score > 0 && isfinite(score))
+            allResults.push_back({docId, score, ""});
+    }
+    sort(allResults.begin(), allResults.end(),
+    [](SearchResult& a, SearchResult& b)
+    {
+        if (a.score == b.score)
+            return a.documentId < b.documentId;
+        return a.score > b.score;
+    }
+    );
+    if (static_cast<int>(allResults.size()) > k)
+        allResults.resize(k);
+    for (auto& item: allResults)
+        item.snippet = generateSnippet(docs[item.documentId].content, response.queryVec.weights);
+    response.results = move(allResults);
+    auto endTime = chrono::steady_clock::now();
+    response.elapsedMs = chrono::duration<double, milli>(endTime - startTime).count();
+    return response;
 }
