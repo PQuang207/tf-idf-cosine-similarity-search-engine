@@ -8,23 +8,25 @@
 #include <algorithm>
 #include <cassert>
 #include <filesystem>
+#include <fstream>
 
 using namespace std;
 
+namespace fs = filesystem;
+
 bool isClose(double actual, double expected, double eps = 1e-6);
-void testPhase12(const SearchEngine& engine);
-void testPhase3(const SearchEngine& engine);
 string resolvePath(const string& relativePath);
-void printSearchResponse(const SearchEngine& engine, const string& query, int k);
+void printSearchResponse(const SearchEngine& engine, const string& query, int k, bool compareWithBaseline);
+void Check(const SearchEngine& engine, const string& query, int k);
+void runAllTests(const std::string& toyFolder, const std::string& stopWordsPath);
 
 int main()
 {
+    string toyPath = resolvePath("data/toy");
+    string stopWordsPath = resolvePath("stopWords.txt");
+    runAllTests(toyPath, stopWordsPath);
     SearchEngine engine;
-    engine.build(resolvePath("data/toy"), resolvePath("stopWords.txt"));
-    engine.build(resolvePath("data/toy"), resolvePath("stopWords.txt"));
-    testPhase12(engine);
-    testPhase3(engine);
-    printSearchResponse(engine, "machine learning", 5);
+    engine.build(toyPath, stopWordsPath);
     return 0;
 }
 
@@ -40,60 +42,7 @@ bool isClose(double actual, double expected, double eps)
     return abs(actual - expected) < eps;
 }
 
-void testPhase12(const SearchEngine& engine)
-{
-    const auto& docs = engine.getDocument();
-    const auto& df = engine.getDF();
-    const auto& idf = engine.getIDF();
-
-    assert(docs.size() == 3);
-    assert(df.at("machine") == 2);
-    assert(isClose(idf.at("machine"), 1.287682072));
-    assert(isClose(idf.at("learning"), 1.693147181));
-    assert(isClose(docs[0].norm, 1.027362));
-    assert(isClose(docs[1].norm, 1.063587));
-    assert(isClose(docs[2].norm, 1.197236));
-
-    cout << "\n\n\n[PASSED] Da vuot qua tat ca cac testcase chang 1 & 2!!!!!\n\n\n";
-}
-
-void testPhase3(const SearchEngine& engine)
-{
-    const vector<Document>& docs = engine.getDocument();
-    QueryVector qv = engine.vectorizeQuery("machine learning");
-    assert(qv.unknownWords.empty());
-    assert(isClose(qv.weights.at("machine"), 0.643841036));
-    assert(isClose(qv.weights.at("learning"), 0.846573590));
-    assert(isClose(qv.norm, 1.063587));
-
-    QueryVector qKnown = engine.vectorizeQuery("machine");
-    QueryVector qMixed = engine.vectorizeQuery("machine unknownword");
-    assert(qMixed.unknownWords.size() == 1 && qMixed.unknownWords[0] == "unknownword");
-    assert(isClose(qKnown.weights.at("machine"), qMixed.weights.at("machine")));
-    assert(isClose(qKnown.norm, qMixed.norm));
-
-    double selfSim = SearchEngine::computeCosine(docs[0].weights, docs[0].norm, docs[0].weights, docs[0].norm);
-    assert(isClose(selfSim, 1));
-    double zeroSim = SearchEngine::computeCosine(docs[0].weights, docs[0].norm, docs[2].weights, docs[2].norm);
-    assert(isClose(zeroSim, 0));
-
-    SearchResponse res = engine.searchBaseline("machine learning", 5);
-    assert(res.totalMatched == 2);
-    assert(res.results.size() == 2);
-    assert(res.results[0].documentId == 0);
-    assert(isClose(res.results[0].score, 0.943085997));
-    assert(res.results[1].documentId == 1);
-    assert(isClose(res.results[1].score, 0.366446816));
-
-    SearchResponse top1 = engine.searchBaseline("machine learning", 1);
-    assert(top1.totalMatched == 2 && top1.results.size() == 1 && top1.results[0].documentId == 0);
-    SearchResponse top100 = engine.searchBaseline("machine learning", 100);
-    assert(top100.results.size() == 2);
-
-    cout << "\n\n\n[PASSED] Kiem thu Chang 3 (Vector Query, Cosine, Ranking Top K va Test bien )!!!!\n\n\n";
-}
-
-void printSearchResponse(const SearchEngine& engine, const string& query, int k)
+void printSearchResponse(const SearchEngine& engine, const string& query, int k, bool compareWithBaseline)
 {
     cout << "----------------------------------\n";
     cout << "Query: \"" << query << "\" (Top K = " << k << ")\n";
@@ -103,7 +52,7 @@ void printSearchResponse(const SearchEngine& engine, const string& query, int k)
         return;
     }
 
-    SearchResponse res = engine.searchBaseline(query, k);
+    SearchResponse res = engine.searchIndexed(query, k);
 
     if (!res.queryVec.unknownWords.empty())
     {
@@ -129,6 +78,8 @@ void printSearchResponse(const SearchEngine& engine, const string& query, int k)
     }
     const vector<Document>& docs = engine.getDocument();
     cout << "\nTim thay tong cong " << res.totalMatched << "!!!";
+    cout << "\nUng vien: " << res.candidateCount << "/" << docs.size();
+    cout << "\n[Time][" << res.elapsedMs << "]"; 
     cout << "\nTop " << k << ": \n";
     cout << fixed << setprecision(6);
     for (size_t i = 0; i < res.results.size(); i++)
@@ -137,5 +88,137 @@ void printSearchResponse(const SearchEngine& engine, const string& query, int k)
         double score = res.results[i].score;
         cout << " #" << i + 1 << " | ID: " << docId << " | File name: " << docs[docId].filename 
              << "| Score: " << score << "\n";
+        cout << "Snippet: " << res.results[i].snippet << "\n\n";
     }
+    if (compareWithBaseline)
+    {
+        SearchResponse base = engine.searchBaseline(query, k);
+        bool sameResults = (base.totalMatched == res.totalMatched && base.results.size() == res.results.size());
+        for (size_t i = 0; sameResults && i < base.results.size(); i++)
+            if (base.results[i].documentId != res.results[i].documentId || 
+                !isClose(base.results[i].score, res.results[i].score)           
+            )
+                sameResults = false;
+        cout << "\nUng vien: " << base.candidateCount << "/" << docs.size();
+        cout << "\n[Time][" << base.elapsedMs << "]"; 
+        cout << "\nKhop ket qua: " << (sameResults ? "YES" : "NO");
+    }
+}
+
+void Check(const SearchEngine& engine, const string& query, int k)
+{
+    SearchResponse base = engine.searchBaseline(query, k);
+    SearchResponse idx = engine.searchIndexed(query, k);
+
+    assert(base.totalMatched == idx.totalMatched);
+    assert(base.results.size() == idx.results.size());
+    for (size_t i = 0; i < base.results.size(); i++)
+    {
+        assert(base.results[i].documentId == idx.results[i].documentId);
+        assert(isClose(base.results[i].score, idx.results[i].score, 1e-9));
+        // cout << i << "  " << base.results[i].snippet << "  " << idx.results[i].snippet << "\n";
+        assert(base.results[i].snippet == idx.results[i].snippet);
+    }
+}
+
+void runAllTests(const std::string& toyFolder, const std::string& stopWordsPath) 
+{
+    cout << "=== CHAY BO KIEM THU TOAN DIEN ===\n";
+    auto stopWords = loadStopWords(stopWordsPath);
+    assert((tokenize("Hello, MACHINE Learning!!!") == vector<string>{"hello", "machine", "learning"}));
+    assert((tokenize("C++ and C# and F#") == vector<string>{"c++", "and", "c#", "and", "f#"}));
+    assert((tokenize("data-base") == vector<string>{"data", "base"}));
+    assert(tokenize("   \n\t  ").empty());
+    assert(preprocess("machine learning is a branch of artificial intelligence", stopWords).size() == 5);
+    assert(preprocess("is a of", stopWords).empty());
+
+    SearchEngine engine;
+    engine.build(toyFolder, stopWordsPath);
+    engine.build(toyFolder, stopWordsPath);
+    const auto& docs = engine.getDocument();
+    const auto& df = engine.getDF();
+    const auto& idf = engine.getIDF();
+    const auto& postings = engine.getPostings();
+
+    assert(docs.size() == 3);
+    assert(df.at("machine") == 2);
+    assert(isClose(idf.at("machine"), 1.287682072));
+    assert(isClose(docs[0].norm, 1.027362));
+    assert((postings.at("machine") == vector<int>{0, 1}));
+    assert((postings.at("learning") == vector<int>{0}));
+    double selfSim = SearchEngine::computeCosine(docs[0].weights, docs[0].norm, docs[0].weights, docs[0].norm);
+    assert(isClose(selfSim, 1.0, 1e-9));
+    double zeroSim = SearchEngine::computeCosine(docs[0].weights, docs[0].norm, docs[2].weights, docs[2].norm);
+    assert(isClose(zeroSim, 0.0, 1e-9));
+
+    unordered_map<string, double> doubledWeights;
+    for (const auto& [w, val] : docs[0].weights) doubledWeights[w] = val * 2.0;
+    QueryVector qv = engine.vectorizeQuery("machine learning");
+    double simOrig = SearchEngine::computeCosine(qv.weights, qv.norm, docs[0].weights, docs[0].norm);
+    double simDoubled = SearchEngine::computeCosine(qv.weights, qv.norm, doubledWeights, docs[0].norm * 2.0);
+    assert(isClose(simOrig, simDoubled, 1e-9));
+
+    vector<string> testQueries = {
+        "machine learning", "machine", "python code",
+        "machine unknownword", "unknownword", "is a the", "   "
+    };
+    for (const auto& q : testQueries) {
+        Check(engine, q, 5);
+        Check(engine, q, 1);
+        Check(engine, q, 0);
+        Check(engine, q, 100);
+    }
+    SearchResponse idxRes = engine.searchIndexed("machine learning", 5);
+    assert(idxRes.candidateCount == 2);
+    assert(idxRes.results.size() == 2);
+    assert(idxRes.results[0].documentId == 0 && isClose(idxRes.results[0].score, 0.943085997));
+    assert(idxRes.results[1].documentId == 1 && isClose(idxRes.results[1].score, 0.366446816));
+    size_t vocabBefore = idf.size();
+    engine.searchIndexed("totally_brand_new_word_xyz", 5);
+    assert(engine.getDocument().size() == 3);
+    assert(engine.getIDF().size() == vocabBefore);
+    assert(engine.getDF().size() == vocabBefore);
+    unordered_map<string, double> qNet = {{"net", 1.0}};
+    string sn1 = SearchEngine::generateSnippet("The internet connects every global computer to a local Net!", qNet, 10);
+    assert(sn1.find("Net!") != string::npos); // Giữ đúng chữ hoa gốc và khớp đúng token "Net"
+    assert(sn1.find("internet") == string::npos); // Không khớp nhầm ở đầu câu
+
+    unordered_map<string, double> qMachine = {{"machine", 1.0}};
+    string sn2 = SearchEngine::generateSnippet("Machine", qMachine, 60);
+    assert(sn2 == "Machine"); // Từ nằm sát cả đầu lẫn cuối file không bị out_of_range
+    fs::path tmpDir = fs::path(toyFolder).parent_path() / "_tmp_test_phase4";
+    fs::remove_all(tmpDir);
+    fs::create_directories(tmpDir);
+    {
+        ofstream f(tmpDir / "only_stop.txt");
+        f << "the is a an of";
+    }
+    bool threwEmptyCorpus = false;
+    try 
+    {
+        SearchEngine emptyEngine;
+        emptyEngine.build(tmpDir.string(), stopWordsPath);
+    } 
+    catch (const runtime_error&) 
+    {
+        threwEmptyCorpus = true;
+    }
+    assert(threwEmptyCorpus);
+    {
+        ofstream fa(tmpDir / "a_first.txt");
+        fa << "Machine learning algorithms";
+        ofstream fb(tmpDir / "b_second.txt");
+        fb << "Machine learning algorithms";
+    }
+    SearchEngine tieEngine;
+    tieEngine.build(tmpDir.string(), stopWordsPath);
+    Check(tieEngine, "machine learning", 5);
+    SearchResponse tieRes = tieEngine.searchIndexed("machine learning", 5);
+    assert(tieRes.results.size() == 2);
+    assert(isClose(tieRes.results[0].score, tieRes.results[1].score, 1e-9));
+    assert(tieRes.results[0].documentId == 0); // a_first.txt
+    assert(tieRes.results[1].documentId == 1); // b_second.txt
+    fs::remove_all(tmpDir);
+
+    cout << "[PASS] Tat ca cac bai kiem thu Chang 1-4 (Tokenize, TF-IDF, Baseline==Indexed, Snippet, Tie, Edge cases) deu dat 100%!\n\n";
 }
