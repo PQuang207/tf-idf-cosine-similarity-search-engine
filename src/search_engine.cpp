@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <stdexcept>
 #include <chrono>
+#include <iostream>
 
 const vector<Document>& SearchEngine::getDocument() const
 {
@@ -210,7 +211,11 @@ SearchResponse SearchEngine::searchBaseline(const string& rawQuery, int k) const
 
     if (static_cast<int>(allResults.size()) > k)
         allResults.resize(k);
+    for (auto& item: allResults)
+        item.snippet = generateSnippet(docs[item.documentId].content, response.queryVec.weights);
     response.results = move(allResults);
+    auto endTime = chrono::steady_clock::now();
+    response.elapsedMs = chrono::duration<double, milli>(endTime - startTime).count();
     return response;
 }
 
@@ -305,6 +310,7 @@ SearchResponse SearchEngine::searchIndexed(const string& rawQuery, int k) const
         if (score > 0 && isfinite(score))
             allResults.push_back({docId, score, ""});
     }
+    response.totalMatched = static_cast<int>(allResults.size());
     sort(allResults.begin(), allResults.end(),
     [](SearchResult& a, SearchResult& b)
     {
