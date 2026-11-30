@@ -1,0 +1,16 @@
+machine learning neural network | ai_01_machine_learning.txt, ai_02_deep_learning.txt, ai_03_neural_network.txt, ai_04_cnn.txt, ai_11_gradient_descent.txt
+image recognition computer vision | ai_06_computer_vision.txt, ai_04_cnn.txt, ai_02_deep_learning.txt
+natural language processing text | ai_05_nlp.txt, ai_12_large_language_model.txt, ai_15_speech_recognition.txt
+reinforcement learning reward agent | ai_07_reinforcement_learning.txt, ai_01_machine_learning.txt
+c++ object oriented programming | prog_01_cpp.txt, prog_06_oop.txt, prog_02_csharp.txt, prog_04_java.txt
+c# microsoft programming language | prog_02_csharp.txt, prog_06_oop.txt
+sorting algorithm quicksort | prog_08_sorting_algorithm.txt, prog_09_quicksort.txt, prog_10_binary_search.txt
+hash table key lookup | prog_11_hash_table.txt, dbos_05_db_index.txt
+tcp ip internet packet routing | net_02_tcp.txt, net_03_ip.txt, net_01_computer_network.txt, net_06_routing.txt, net_04_http.txt
+encryption security firewall | net_15_computer_security.txt, net_08_public_key_crypto.txt, net_09_tls.txt, net_07_firewall.txt, net_10_vpn.txt
+sql relational database transaction | dbos_03_sql.txt, dbos_02_relational_db.txt, dbos_07_db_transaction.txt, dbos_06_acid.txt, dbos_01_database.txt
+
+operating system process thread deadlock | dbos_09_operating_system.txt, dbos_12_process.txt, dbos_13_thread.txt, dbos_16_deadlock.txt, dbos_15_scheduling.txt
+computer data system | dbos_01_database.txt, dbos_09_operating_system.txt, net_01_computer_network.txt, net_15_computer_security.txt, dbos_14_file_system.txt
+encrypting networks security | net_08_public_key_crypto.txt, net_09_tls.txt, net_15_computer_security.txt, net_10_vpn.txt
+coding compiler ram | prog_14_compiler.txt, dbos_11_virtual_memory.txt, prog_01_cpp.txt, prog_03_python.txt
