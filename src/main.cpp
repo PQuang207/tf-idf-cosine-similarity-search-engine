@@ -15,8 +15,17 @@ using namespace std;
 
 namespace fs = filesystem;
 
+struct EvalItem
+{
+    string query;
+    unordered_set<string> relevantFiles;
+};
+
 bool isClose(double actual, double expected, double eps = 1e-6);
+double computeMedian(vector<double>& values);
 string resolvePath(const string& relativePath);
+string trimStr(const string& s);
+vector<EvalItem> loadEvalQueries(const string& evalFilePath);
 void printSearchResponse(const SearchEngine& engine, const string& query, int k, bool compareWithBaseline);
 void Check(const SearchEngine& engine, const string& query, int k);
 void runAllTests(const string& toyFolder, const string& stopWordsPath);
@@ -272,3 +281,56 @@ void runAllTests(const std::string& toyFolder, const std::string& stopWordsPath)
 
     cout << "[PASS] Tat ca cac bai kiem thu Chang 1-4 (Tokenize, TF-IDF, Baseline==Indexed, Snippet, Tie, Edge cases) deu dat 100%!\n\n";
 }
+
+string trimStr(const string& s)
+{
+    size_t start = 0;
+    while (start < s.size() && isspace(static_cast<int>(s[start]))) start++;
+    size_t end = s.size();
+    while (end > start && isspace(static_cast<int>(s[end - 1]))) end--;
+    return s.substr(start, end - start);
+}
+
+vector<EvalItem> loadEvalQueries(const string& evalFilePath)
+{
+    ifstream in(evalFilePath);
+    if (!in.is_open())
+        throw::runtime_error("[Error] Khong mo duoc file eval: " + evalFilePath);
+    vector<EvalItem> items;
+    string line;
+    while (getline(cin, line))
+    {
+        line = trimStr(line);
+        if (line.empty() || line[0] == '#')
+            continue;
+        EvalItem item;
+        size_t barPos = line.find('|');
+        if (barPos == string::npos)
+            continue;
+        item.query = line.substr(0, barPos);
+        string filePart = line.substr(barPos);
+        stringstream is(filePart);
+        string filename;
+        while (getline(is, filename, ','))
+        {
+            filename = trimStr(filename);
+            if (!filename.empty())
+                item.relevantFiles.insert(filename);
+        }
+        if (!item.query.empty())
+            items.push_back(item);
+    }
+    return items;
+}
+
+double computeMedian(vector<double> values)
+{
+    if (values.empty())
+        return 0;
+    sort(values.begin(), values.end());
+    size_t n = values.size();
+    if (n % 2 == 1)
+        return values[n / 2];
+    return (values[n / 2] + values[(n - 1) / 2]) / 2;
+}
+
