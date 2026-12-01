@@ -24,7 +24,8 @@ struct SearchResponse
 {
     QueryVector queryVec;
     int totalMatched = 0;
-    int candidateCount = 0; // here
+    int candidateCount = 0;
+    int postingOps = 0;
     double elapsedMs = 0;
     vector<SearchResult> results;
 };
@@ -55,8 +56,8 @@ public:
         size_t windowRadius = 60
     );
 
-    SearchResponse searchBaseline(const string& rawQuery, int k = 5) const;
-    SearchResponse searchIndexed(const string& rawQuery, int k = 5) const;
+    SearchResponse searchBaseline(const string& rawQuery, int k = 5, bool withSnippet = true) const;
+    SearchResponse searchIndexed(const string& rawQuery, int k = 5, bool withSnippet = true) const;
 
     const vector<Document>& getDocument() const;
     const unordered_map<string, int>& getDF() const;

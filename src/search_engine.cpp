@@ -174,7 +174,7 @@ double SearchEngine::computeCosine(
     return dot / (queryNorm * docNorm);
 }
 
-SearchResponse SearchEngine::searchBaseline(const string& rawQuery, int k) const
+SearchResponse SearchEngine::searchBaseline(const string& rawQuery, int k, bool withSnippet) const
 {
     if (!isBuilt)
         throw::runtime_error("\n\n\n[Error] Search engine chua duoc build!!!!\n\n\n");
@@ -211,8 +211,9 @@ SearchResponse SearchEngine::searchBaseline(const string& rawQuery, int k) const
 
     if (static_cast<int>(allResults.size()) > k)
         allResults.resize(k);
-    for (auto& item: allResults)
-        item.snippet = generateSnippet(docs[item.documentId].content, response.queryVec.weights);
+    if (withSnippet)
+        for (auto& item: allResults)
+            item.snippet = generateSnippet(docs[item.documentId].content, response.queryVec.weights);
     response.results = move(allResults);
     auto endTime = chrono::steady_clock::now();
     response.elapsedMs = chrono::duration<double, milli>(endTime - startTime).count();
@@ -270,7 +271,7 @@ string SearchEngine::generateSnippet(const string& content,
     return snippet;
 }
 
-SearchResponse SearchEngine::searchIndexed(const string& rawQuery, int k) const
+SearchResponse SearchEngine::searchIndexed(const string& rawQuery, int k, bool withSnippet) const
 {
     if (!isBuilt)
         throw::runtime_error("\n\n\n[Error] Search engine chua duoc build!!!!\n\n\n");
@@ -294,6 +295,7 @@ SearchResponse SearchEngine::searchIndexed(const string& rawQuery, int k) const
         auto it = postings.find(word);
         if (it != postings.end())
         {
+            response.postingOps += static_cast<int>(it->second.size());
             for (int id : it->second)
                 candidateId.insert(id);
         }
@@ -321,8 +323,9 @@ SearchResponse SearchEngine::searchIndexed(const string& rawQuery, int k) const
     );
     if (static_cast<int>(allResults.size()) > k)
         allResults.resize(k);
-    for (auto& item: allResults)
-        item.snippet = generateSnippet(docs[item.documentId].content, response.queryVec.weights);
+    if (withSnippet)
+        for (auto& item: allResults)
+            item.snippet = generateSnippet(docs[item.documentId].content, response.queryVec.weights);
     response.results = move(allResults);
     auto endTime = chrono::steady_clock::now();
     response.elapsedMs = chrono::duration<double, milli>(endTime - startTime).count();
