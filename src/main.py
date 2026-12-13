@@ -19,7 +19,6 @@ def main() -> None:
     toyPath = resolvePath("data/toy")
     stopWordsPath = resolvePath("stopwords.txt")
 
-    runAllTests(toyPath, stopWordsPath)
     engine = SearchEngine()
     startTime = time.perf_counter()
     engine.build(toyPath, stopWordsPath)
@@ -38,6 +37,7 @@ def main() -> None:
     print("  '/exit' de tat chuong trinh")
     print("  '/load data/demo' de nap bo du lieu moi")
     print("  '/eval' de chay Precision@5 va Benchmark")
+    print("  '/test' de chay bo kiem thu")
     print("  '/exit' de thoat chuong trinh")
     print("======================================================")
 
@@ -86,6 +86,9 @@ def main() -> None:
             continue
         if userInput == "/eval":
             runEvaluationAndBenchMark(engine, resolvePath("eval/eval_queries.txt"), 5, 200)
+            continue
+        if userInput == "/test":
+            runAllTests(toyPath, stopWordsPath)
             continue
         printSearchResponse(engine, userInput, currentK, compareMode)
 
