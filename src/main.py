@@ -16,6 +16,11 @@ class EvalItem:
 
 
 def main() -> None:
+    """Khoi tao bo may tim kiem voi du lieu `data/toy` va chay vong lap CLI tuong tac.
+
+    Ho tro cac lenh dieu khien `/k <so>`, `/compare`, `/load <folder>`,
+    `/eval`, `/test`, `/exit` va truy van tu do truc tiep tren man hinh Console.
+    """
     toyPath = resolvePath("data/toy")
     stopWordsPath = resolvePath("stopwords.txt")
 
@@ -94,12 +99,31 @@ def main() -> None:
 
 
 def resolvePath(relativePath: str) -> str:
+    """Xac dinh duong dan thuc te tuong doi theo thu muc hien tai hoac thu muc cha.
+
+    Args:
+        relativePath: Duong dan tuong doi tinh tu thu muc goc du an.
+
+    Returns:
+        Chinh `relativePath` neu ton tai o thu muc lam viec hien tai,
+        nguoc lai tra ve `"../" + relativePath`.
+    """
     if Path(relativePath).exists():
         return relativePath
     return "../" + relativePath
 
 
 def isClose(actual: float, expected: float, eps: float = 1e-6) -> bool:
+    """So sanh hai so thuc co xap xi bang nhau trong nguong sai so cho phep hay khong.
+
+    Args:
+        actual: Gia tri thuc te thu duoc.
+        expected: Gia tri ky vong.
+        eps: Nguong sai so tuyet doi toi da.
+
+    Returns:
+        `True` neu `abs(actual - expected) < eps`, nguoc lai `False`.
+    """
     return abs(actual - expected) < eps
 
 
@@ -109,6 +133,15 @@ def printSearchResponse(
     k: int,
     compareWithBaseline: bool
 ) -> None:
+    """Thuc thi truy van bang chi muc dao va in chi tiet ket qua ra man hinh Console.
+
+    Args:
+        engine: Doi tuong `SearchEngine` da duoc nap du lieu.
+        query: Cau truy van nguoi dung nhap vao.
+        k: So luong ket qua Top K can hien thi.
+        compareWithBaseline: Neu `True`, chay them `searchBaseline` de doi chieu
+            thoi gian va tinh nhat quan cua ket qua.
+    """
     print("--------------------------------------------------------------------------")
     print(f'Query: "{query}" (Top K = {k})')
     if k <= 0:
@@ -157,6 +190,19 @@ def printSearchResponse(
 
 
 def Check(engine: SearchEngine, query: str, k: int) -> None:
+    """Kiem chung ket qua giua `searchBaseline` va `searchIndexed` phai khop hoan toan.
+
+    So sanh tong so tai lieu khop, so luong ket qua tra ve, `documentId`,
+    diem `score` (sai so `1e-9`) va noi dung `snippet` o tung vi tri.
+
+    Args:
+        engine: Doi tuong `SearchEngine` da nap du lieu.
+        query: Cau truy van can kiem chung.
+        k: Nguong Top K.
+
+    Raises:
+        AssertionError: Neu hai phuong phap tra ve ket qua khac nhau.
+    """
     base = engine.searchBaseline(query, k)
     idx = engine.searchIndexed(query, k)
 
@@ -169,6 +215,19 @@ def Check(engine: SearchEngine, query: str, k: int) -> None:
 
 
 def runAllTests(toyFolder: str, stopWordsPath: str) -> None:
+    """Chay toan bo bo kiem thu tu dong cho cac chuc nang tu Chang 1 den Chang 4.
+
+    Kiem tra tach tu, loc tu dung, nap lap du lieu, tinh toan DF/IDF/norm/postings,
+    tinh chat hinh hoc cua Cosine, doi chieu Baseline voi Inverted Index,
+    sinh doan trich va cac truong hop bien cua tap tai lieu.
+
+    Args:
+        toyFolder: Duong dan toi thu muc du lieu nho `data/toy`.
+        stopWordsPath: Duong dan toi tep danh sach tu dung.
+
+    Raises:
+        AssertionError: Neu bat ky kich ban kiem thu nao khong dat yeu cau.
+    """
     print("=== CHAY BO KIEM THU TOAN DIEN ===")
     stopWords = loadStopWords(stopWordsPath)
     assert tokenize("Hello, MACHINE Learning!!!") == ["hello", "machine", "learning"]
@@ -270,6 +329,14 @@ def runAllTests(toyFolder: str, stopWordsPath: str) -> None:
 
 
 def trimStr(s: str) -> str:
+    """Cat bo toan bo ky tu khoang trang ASCII o hai dau chuoi.
+
+    Args:
+        s: Chuoi dau vao can lam sach.
+
+    Returns:
+        Chuoi con sau khi da loai bo khoang trang o dau va cuoi.
+    """
     start = 0
     while start < len(s) and s[start].isascii() and s[start].isspace():
         start += 1
@@ -280,6 +347,20 @@ def trimStr(s: str) -> str:
 
 
 def loadEvalQueries(evalFilePath: str) -> list[EvalItem]:
+    """Doc danh sach cau truy van va tap tai lieu dap an chuan tu tep danh gia.
+
+    Bo qua cac dong trong, dong chu thich bat dau bang `#` va cac dong thieu ky tu
+    phan cach `|`. Moi dong hop le co dinh dang `<query> | <file1>, <file2>, ...`.
+
+    Args:
+        evalFilePath: Duong dan toi tep `eval_queries.txt`.
+
+    Returns:
+        Danh sach cac doi tuong `EvalItem` gom cau truy van va tap ten tep lien quan.
+
+    Raises:
+        RuntimeError: Neu khong mo duoc tep `evalFilePath`.
+    """
     try:
         inFile = open(evalFilePath, "r", encoding="utf-8")
     except OSError:
@@ -309,6 +390,16 @@ def loadEvalQueries(evalFilePath: str) -> list[EvalItem]:
 
 
 def computeMedian(values: list[float]) -> float:
+    """Tinh gia tri trung vi (median) cua mot danh sach so thuc.
+
+    Luu y ham se sap xep danh sach `values` truc tiep tai cho (in-place).
+
+    Args:
+        values: Danh sach cac gia tri do can tinh trung vi.
+
+    Returns:
+        Gia tri trung vi cua `values`, hoac `0.0` neu danh sach rong.
+    """
     if not values:
         return 0.0
     values.sort()
@@ -324,6 +415,18 @@ def runEvaluationAndBenchMark(
     k: int = 5,
     benchRuns: int = 200
 ) -> None:
+    """Danh gia chat luong `Precision@K` va do toc do truy van tren tap cau hoi chuan.
+
+    Lap lai moi truy van `benchRuns` lan (tat sinh snippet) de lay thoi gian
+    trung vi giua `searchBaseline` va `searchIndexed`, dong thoi kiem tra tinh
+    khop tuyet doi giua hai phuong phap va in bang tong hop ra Console.
+
+    Args:
+        engine: Doi tuong `SearchEngine` dang nap tap du lieu can danh gia.
+        evalFilePath: Duong dan toi tep truy van co gan nhan dap an.
+        k: Nguong Top K dung de tinh `Precision@K` va benchmark.
+        benchRuns: So lan lap cho moi truy van khi do thoi gian trung vi.
+    """
     items = loadEvalQueries(evalFilePath)
     if not items:
         print("\n\n\n[Thong bao] Khong co cau query hop le!!!", end="")

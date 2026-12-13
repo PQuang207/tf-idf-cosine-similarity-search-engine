@@ -21,6 +21,21 @@ class RawFile:
 
 
 def readAllTxtFiles(folderPath: str) -> list[RawFile]:
+    """Doc toan bo tep van ban co duoi `.txt` trong mot thu muc.
+
+    Cac tep hop le duoc sap xep tang dan theo ten tep de dam bao thu tu gan
+    `documentId` nhat quan giua cac lan chay. Nhung tep khong the mo se duoc
+    in canh bao ra `stderr` va bo qua.
+
+    Args:
+        folderPath: Duong dan toi thu muc chua cac tep `.txt`.
+
+    Returns:
+        Danh sach cac doi tuong `RawFile` chua ten tep va noi dung goc.
+
+    Raises:
+        RuntimeError: Neu `folderPath` khong ton tai hoac khong phai thu muc.
+    """
     folder = Path(folderPath)
     if not folder.exists() or not folder.is_dir():  # Kiem tra ton tai duong dan va co phai thu muc khong
         raise RuntimeError(f"Loi: Thu muc '{folderPath}' khong ton tai!")

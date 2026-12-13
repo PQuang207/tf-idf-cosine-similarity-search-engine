@@ -32,10 +32,26 @@ class SearchResponse:
 
 
 def isAsciiSpace(c: str) -> bool:
+    """Kiem tra mot ky tu co phai khoang trang thuoc bang ma ASCII hay khong.
+
+    Args:
+        c: Ky tu don can kiem tra.
+
+    Returns:
+        `True` neu `c` la ky tu khoang trang ASCII, nguoc lai `False`.
+    """
     return c.isascii() and c.isspace()
 
 
 def flattenWhiteSpace(raw: str) -> str:
+    """Gop cac khoang trang ASCII lien tiep thanh mot dau cach va cat khoang trang hai dau.
+
+    Args:
+        raw: Chuoi van ban goc (co the chua xuong dong hoac nhieu khoang trang lien nhau).
+
+    Returns:
+        Chuoi da duoc lam phang thanh mot dong gon gang.
+    """
     out: list[str] = []
     prevSpace = False
     for c in raw:
@@ -51,6 +67,7 @@ def flattenWhiteSpace(raw: str) -> str:
 
 class SearchEngine:
     def __init__(self) -> None:
+        """Khoi tao bo may tim kiem o trang thai chua nap du lieu."""
         self.isBuilt: bool = False
         self.skippedFilesCount: int = 0
         self.stopWords: set[str] = set()
@@ -60,24 +77,42 @@ class SearchEngine:
         self.postings: dict[str, list[int]] = {}
 
     def getDocument(self) -> list[Document]:
+        """Tra ve danh sach cac tai lieu hop le da nap."""
         return self.docs
 
     def getDF(self) -> dict[str, int]:
+        """Tra ve bang tan suat tai lieu (DF) cua toan bo tu vung."""
         return self.df
 
     def getIDF(self) -> dict[str, float]:
+        """Tra ve bang trong so IDF cua toan bo tu vung."""
         return self.idf
 
     def getStopWords(self) -> set[str]:
+        """Tra ve tap hop tu dung hien dang duoc su dung."""
         return self.stopWords
 
     def getPostings(self) -> dict[str, list[int]]:
+        """Tra ve chi muc dao (Inverted Index) anh xa tu khoa toi danh sach `documentId`."""
         return self.postings
 
     def getSkippedFilesCount(self) -> int:
+        """Tra ve so luong tep bi bo qua do rong hoac chi chua tu dung."""
         return self.skippedFilesCount
 
     def build(self, folderPath: str, stopWordsPath: str) -> None:
+        """Nap tap du lieu, tinh toan TF-IDF va xay dung chi muc dao cho bo may tim kiem.
+
+        Xoa sach toan bo trang thai cu truoc khi xay dung lai tu dau.
+
+        Args:
+            folderPath: Duong dan thu muc chua cac tep `.txt` dau vao.
+            stopWordsPath: Duong dan tep danh sach tu dung.
+
+        Raises:
+            RuntimeError: Neu khong mo duoc tep tu dung, thu muc khong hop le,
+                hoac khong con tai lieu hop le nao sau khi tien xu ly.
+        """
         self.isBuilt = False
         self.skippedFilesCount = 0
         self.stopWords.clear()
@@ -119,6 +154,18 @@ class SearchEngine:
         self.isBuilt = True
 
     def vectorizeQuery(self, rawQuery: str) -> QueryVector:
+        """Chuyen doi cau truy van tho thanh vector TF-IDF dua tren tu vung hien co.
+
+        Cac tu khong nam trong tu dien `idf` se duoc ghi nhan vao `unknownWords`
+        va khong lam thay doi tu vung cua tap tai lieu.
+
+        Args:
+            rawQuery: Chuoi truy van goc nguoi dung nhap vao.
+
+        Returns:
+            Doi tuong `QueryVector` chua trong so, chuan L2, danh sach tu la
+            va co danh dau truy van rong sau tien xu ly.
+        """
         qVec = QueryVector()
         tokens = preprocess(rawQuery, self.stopWords)
         if not tokens:
@@ -156,6 +203,18 @@ class SearchEngine:
         docWeights: dict[str, float],
         docNorm: float
     ) -> float:
+        """Tinh do tuong dong Cosine giua vector truy van va vector tai lieu.
+
+        Args:
+            queryWeights: Tu dien trong so TF-IDF cua truy van.
+            queryNorm: Chuan L2 cua vector truy van.
+            docWeights: Tu dien trong so TF-IDF cua tai lieu.
+            docNorm: Chuan L2 cua vector tai lieu.
+
+        Returns:
+            Gia tri Cosine Similarity trong doan `[0.0, 1.0]`, hoac `0.0` neu
+            mot trong hai chuan nho hon hoac bang `0.0`.
+        """
         if queryNorm <= 0.0 or docNorm <= 0.0:
             return 0.0
 
@@ -166,6 +225,22 @@ class SearchEngine:
         return dot / (queryNorm * docNorm)
 
     def searchBaseline(self, rawQuery: str, k: int = 5, withSnippet: bool = True) -> SearchResponse:
+        """Tim kiem Top K tai lieu bang cach duyet tuyen tinh toan bo tap tai lieu.
+
+        Sap xep ket qua giam dan theo `score`, neu bang diem thi tang dan theo `documentId`.
+
+        Args:
+            rawQuery: Cau truy van goc.
+            k: So luong ket qua toi da can tra ve.
+            withSnippet: Neu `True`, sinh doan trich ngu canh cho tung ket qua Top K.
+
+        Returns:
+            Doi tuong `SearchResponse` chua danh sach ket qua, so ung vien,
+            tong so tai lieu khop va thoi gian thuc thi (ms).
+
+        Raises:
+            RuntimeError: Neu goi tim kiem truoc khi goi `build`.
+        """
         if not self.isBuilt:
             raise RuntimeError("\n\n\n[Error] Search engine chua duoc build!!!!\n\n\n")
         response = SearchResponse()
@@ -214,6 +289,20 @@ class SearchEngine:
         queryWeights: dict[str, float],
         windowRadius: int = 60
     ) -> str:
+        """Trich xuat doan van ban ngan xung quanh tu khoa truy van co trong so cao nhat.
+
+        Tu dong can chinh bien trai/phai theo ranh gioi tu de tranh cat ngang chu.
+        Neu khong tim thay tu khoa khop, trich phan dau tai lieu kem tien to
+        `[Trich tai lieu] `.
+
+        Args:
+            content: Toan bo noi dung goc cua tai lieu.
+            queryWeights: Tu dien trong so cac tu khoa trong truy van.
+            windowRadius: So ky tu mo rong ve moi phia quanh tu khoa trung tam.
+
+        Returns:
+            Chuoi doan trich mot dong da lam phang khoang trang.
+        """
         if not content:
             return ""
         spans: list[TokenSpan] = tokenizeWithSpans(content)
@@ -254,6 +343,23 @@ class SearchEngine:
         return snippet
 
     def searchIndexed(self, rawQuery: str, k: int = 5, withSnippet: bool = True) -> SearchResponse:
+        """Tim kiem Top K tai lieu thong qua chi muc dao (Inverted Index).
+
+        Chi tinh Cosine Similarity tren tap ung vien lay tu danh sach `postings`
+        cua cac tu khoa trong truy van, dam bao ket qua khop hoan toan voi `searchBaseline`.
+
+        Args:
+            rawQuery: Cau truy van goc.
+            k: So luong ket qua toi da can tra ve.
+            withSnippet: Neu `True`, sinh doan trich ngu canh cho tung ket qua Top K.
+
+        Returns:
+            Doi tuong `SearchResponse` chua danh sach ket qua, so ung vien,
+            so luot duyet posting (`postingOps`) va thoi gian thuc thi (ms).
+
+        Raises:
+            RuntimeError: Neu goi tim kiem truoc khi goi `build`.
+        """
         if not self.isBuilt:
             raise RuntimeError("\n\n\n[Error] Search engine chua duoc build!!!!\n\n\n")
         startTime = time.perf_counter()
