@@ -7,6 +7,7 @@
             "command": "C:\\Program Files\\mingw64\\bin\\g++.exe",
             "args": [
                 "-std=c++17",
+                "-O2",
                 "-Wall",
                 "-I${workspaceFolder}/include",
                 "${workspaceFolder}/src/document.cpp",
@@ -43,7 +44,7 @@
                 "reveal": "always",
                 "panel": "shared",
                 "clear": true
-            },
+            }
         }
     ]
 }

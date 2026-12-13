@@ -1,7 +1,7 @@
 #include "../include/document.h"
 #include "../include/tokenizer.h"
 #include "../include/tfidf.h"
-#include "search_engine.h"
+#include "../include/search_engine.h"
 #include <iostream>
 #include <iomanip>
 #include <cmath>
@@ -26,9 +26,20 @@ double computeMedian(vector<double>& values);
 string resolvePath(const string& relativePath);
 string trimStr(const string& s);
 vector<EvalItem> loadEvalQueries(const string& evalFilePath);
-void printSearchResponse(const SearchEngine& engine, const string& query, int k, bool compareWithBaseline);
+void printSearchResponse(
+    const SearchEngine& engine, 
+    const string& query, 
+    int k, 
+    bool compareWithBaseline
+);
 void Check(const SearchEngine& engine, const string& query, int k);
 void runAllTests(const string& toyFolder, const string& stopWordsPath);
+void runEvaluationAndBenchMark(
+    const SearchEngine& engine,
+    const string& evalFilePath,
+    int k = 5,
+    int benchRuns = 200
+);
 
 int main()
 {
@@ -52,6 +63,9 @@ int main()
     cout << "  '/k <so>' de doi so luong ket qua Top K(default k = 5)\n";
     cout << "  '/compare' de bat/tat doi chieu truc tiep voi Baseline\n";
     cout << "  '/exit' de tat chuong trinh\n";
+    cout << "  '/load data/demo' de nap bo du lieu moi\n";
+    cout << "  '/eval' de chay Precision@5 va Benchmark\n";
+    cout << "  '/exit' de thoat chuong trinh\n";
     cout << "======================================================\n";
 
     int currentK = 5;
@@ -85,6 +99,25 @@ int main()
                 cout << "Cu phap khong hop le!!!\n";
             continue;
         }
+        if (input.rfind("/load ", 0) == 0)
+        {
+            string newFolder = resolvePath(trimStr(input.substr(6)));
+            auto tb0 = chrono::steady_clock::now();
+            engine.build(newFolder, stopWordsPath);
+            auto tb1 = chrono::steady_clock::now();
+            double ms = chrono::duration<double, milli>(tb1 - tb0).count();
+            cout << "Da nap thu muc " << newFolder << "| N = " << engine.getDocument().size()
+                 << "| Bo qua : " << engine.getSkippedFilesCount()
+                 << "| V = " << engine.getDF().size()
+                 << "| Build: " << fixed << setprecision(3) << ms << "ms\n";
+            continue;
+        }
+        if (input == "/eval")
+        {
+            runEvaluationAndBenchMark(engine, resolvePath("eval/eval_queries.txt"), 5, 200);
+            continue;
+        }
+        printSearchResponse(engine, input, currentK, compareMode);
     }
     return 0;
 }
@@ -101,9 +134,14 @@ bool isClose(double actual, double expected, double eps)
     return abs(actual - expected) < eps;
 }
 
-void printSearchResponse(const SearchEngine& engine, const string& query, int k, bool compareWithBaseline)
+void printSearchResponse(
+    const SearchEngine& engine, 
+    const string& query, 
+    int k, 
+    bool compareWithBaseline
+)
 {
-    cout << "----------------------------------\n";
+    cout << "--------------------------------------------------------------------------\n";
     cout << "Query: \"" << query << "\" (Top K = " << k << ")\n";
     if (k <= 0)
     {
@@ -117,22 +155,22 @@ void printSearchResponse(const SearchEngine& engine, const string& query, int k,
     {
         cout << "\n[W] Bo qua cac tu :\n";
         for (const string& word: res.queryVec.unknownWords)
-            cout << "'" << word << "'";
+            cout << "'" << word << "' ";
         cout << "\n";
     }
     if (res.queryVec.isEmptyAfterPreprocess)
     {
-        cout << "\n[R] Query rong, chi chua toan cac stop words!!!";
+        cout << "\n[R] Query rong, chi chua toan cac stop words!!!\n";
         return;
     }
     if (res.queryVec.weights.empty())
     {
-        cout << "\n[R] Khong co tu khoa trong bo du lieu!!!";
+        cout << "\n[R] Khong co tu khoa trong bo du lieu!!!\n";
         return;
     }
     if (res.results.empty())
     {
-        cout << "\n[R] Khong tim thay tai lieu phu hop!!!";
+        cout << "\n[R] Khong tim thay tai lieu phu hop!!!\n";
         return;
     }
     const vector<Document>& docs = engine.getDocument();
@@ -158,10 +196,11 @@ void printSearchResponse(const SearchEngine& engine, const string& query, int k,
                 !isClose(base.results[i].score, res.results[i].score)           
             )
                 sameResults = false;
-        cout << "\nUng vien: " << base.candidateCount << "/" << docs.size();
+        cout << "\n[Doi chieu voi Baseline]Ung vien: " << base.candidateCount << "/" << docs.size();
         cout << "\n[Time][" << base.elapsedMs << "]"; 
-        cout << "\nKhop ket qua: " << (sameResults ? "YES" : "NO");
+        cout << "\nKhop ket qua: " << (sameResults ? "YES" : "NO") << "\n";
     }
+    cout << "\n";
 }
 
 void Check(const SearchEngine& engine, const string& query, int k)
@@ -298,17 +337,19 @@ vector<EvalItem> loadEvalQueries(const string& evalFilePath)
         throw::runtime_error("[Error] Khong mo duoc file eval: " + evalFilePath);
     vector<EvalItem> items;
     string line;
-    while (getline(cin, line))
+    while (getline(in, line))
     {
         line = trimStr(line);
         if (line.empty() || line[0] == '#')
             continue;
-        EvalItem item;
+        
         size_t barPos = line.find('|');
         if (barPos == string::npos)
             continue;
+        
+        EvalItem item;
         item.query = line.substr(0, barPos);
-        string filePart = line.substr(barPos);
+        string filePart = line.substr(barPos + 1);
         stringstream is(filePart);
         string filename;
         while (getline(is, filename, ','))
@@ -323,7 +364,7 @@ vector<EvalItem> loadEvalQueries(const string& evalFilePath)
     return items;
 }
 
-double computeMedian(vector<double> values)
+double computeMedian(vector<double>& values)
 {
     if (values.empty())
         return 0;
@@ -334,3 +375,87 @@ double computeMedian(vector<double> values)
     return (values[n / 2] + values[(n - 1) / 2]) / 2;
 }
 
+void runEvaluationAndBenchMark(
+    const SearchEngine& engine,
+    const string& evalFilePath,
+    int k,
+    int benchRuns
+)
+{
+    auto items = loadEvalQueries(evalFilePath);
+    if (items.empty())
+    {
+        cout << "\n\n\n[Thong bao] Khong co cau query hop le!!!";
+        return;
+    }
+    const auto& docs = engine.getDocument();
+    size_t N = docs.size();
+    size_t V = engine.getDF().size();
+    cout << "==== PRECISION@" << k << ", N = " << N << ", V = " << V << " ====\n";
+    double sumPrecision = 0;
+    for (size_t idx = 0; idx < items.size(); idx++)
+    {
+        const auto& item = items[idx];
+        SearchResponse res = engine.searchIndexed(item.query, k, false);
+
+        int hits = 0;
+        cout << "Query " << idx + 1 << ": \"" << item.query << "\"\n";
+        cout << "\tTop k: ";
+        if (res.results.empty())
+            cout << "(Khong co ket qua)!!!";
+        else
+        {
+            for (size_t i = 0; i < res.results.size(); i++)
+            {
+                const string& filename = docs[res.results[i].documentId].filename;
+                bool isRelevant = (item.relevantFiles.find(filename) != item.relevantFiles.end());
+                if (isRelevant)
+                    hits++;
+                cout << (i > 0 ? ", " : "") << filename << (isRelevant ? " [Relevant]" : " [X]") << "\n";
+            }
+            double pr = static_cast<double>(hits) / k;
+            sumPrecision += pr;
+            cout << "\n Tai lieu lien quan: " << hits << " / " << k;
+            cout << "\n Precision@" << k << " = " << fixed << setprecision(2) << pr << "\n\n";
+        }
+    }
+    cout << "--- Trung binh Precision@" << k << " tren " << items.size() << " query = "
+         << fixed << setprecision(4) << (sumPrecision / items.size()) << " ---\n";
+    cout << "==== BENCHMARK (K = "<< k << ", Lap = " << benchRuns << " lan/query, Lay median, khong tinh snippet) ====\n";
+    cout << left << setw(28) << "Query" << " | " << setw(7) << "C/N" << " | " << setw(5) << "P" << " | " << setw(13) << "Base med(ms)" << " | " << setw(13) << "Idx med(ms)" << " | " << "Match\n";
+    cout << "------------------------------------------------------------------\n";
+    for (const auto& item : items)
+    {
+        vector<double> baseTimes;
+        vector<double> idxTimes;
+        baseTimes.reserve(benchRuns);
+        idxTimes.reserve(benchRuns);
+        SearchResponse lastBase, lastIdx;
+        for (int r = 0; r < benchRuns; r++)
+        {
+            lastBase = engine.searchBaseline(item.query, k, false);
+            baseTimes.push_back(lastBase.elapsedMs);
+
+            lastIdx = engine.searchIndexed(item.query, k, false);
+            idxTimes.push_back(lastIdx.elapsedMs);
+        }
+        bool exactMatch = (lastBase.totalMatched == lastIdx.totalMatched &&
+                           lastBase.results.size() == lastIdx.results.size());
+        for (size_t i = 0; exactMatch && i < lastBase.results.size(); ++i) 
+        {
+            if (lastBase.results[i].documentId != lastIdx.results[i].documentId ||
+                !isClose(lastBase.results[i].score, lastIdx.results[i].score, 1e-9)) 
+                exactMatch = false;
+        }
+        double baseMed = computeMedian(baseTimes);
+        double idxMed = computeMedian(idxTimes);
+
+        string shortQ = item.query.size() > 26 ? item.query.substr(0, 23) + "..." : item.query;
+        string cnStr = to_string(lastIdx.candidateCount) + "/" + to_string(N);
+        cout << left << setw(28) << shortQ << " | " << setw(7) << cnStr
+             << " | " << setw(5) << lastIdx.postingOps
+             << " | " << fixed << setprecision(5) << setw(13) << baseMed
+             << " | " << setw(13) << idxMed
+             << " | " << (exactMatch ? "YES" : "NO") << "\n";
+    }
+}

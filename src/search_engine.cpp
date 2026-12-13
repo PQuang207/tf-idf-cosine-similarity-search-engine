@@ -256,11 +256,11 @@ string SearchEngine::generateSnippet(const string& content,
         while (winStart < matchStart && isspace(static_cast<unsigned char>(content[winStart])))
             winStart++;
     }
-    if (winEnd < content.size() && !isspace(static_cast<unsigned char>(content[winEnd + 1])))
+    if (winEnd < content.size() && !isspace(static_cast<unsigned char>(content[winEnd])))
     {
-        while (winEnd > matchEnd && !isspace(static_cast<unsigned char>(content[winEnd])))
+        while (winEnd > matchEnd && !isspace(static_cast<unsigned char>(content[winEnd - 1])))
             winEnd--;
-        while (winEnd > matchEnd && isspace(static_cast<unsigned char>(content[winEnd])))
+        while (winEnd > matchEnd && isspace(static_cast<unsigned char>(content[winEnd - 1])))
             winEnd--;
     }
     string snippet = flattenWhiteSpace(content.substr(winStart, winEnd - winStart));
