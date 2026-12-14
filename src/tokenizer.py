@@ -29,12 +29,7 @@ def isAllAlpha(s: str) -> bool:
     Returns:
         `True` neu `s` khac rong va moi ky tu deu la chu cai ASCII, nguoc lai `False`.
     """
-    if not s:
-        return False
-    for ch in s:
-        if not (ch.isascii() and ch.isalpha()):
-            return False
-    return True
+    return s.isascii() and s.isalpha()
 
 
 def loadStopWords(filepath: str) -> set[str]:
