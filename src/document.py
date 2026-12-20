@@ -57,7 +57,3 @@ def readAllTxtFiles(folderPath: str) -> list[RawFile]:
             continue
         rawFiles.append(RawFile(filename=path.name, content=content))
     return rawFiles
-
-
-def Chao() -> None:
-    print("Hello world! 123", end="")

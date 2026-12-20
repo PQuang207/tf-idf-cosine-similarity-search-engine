@@ -43,7 +43,6 @@ def main() -> None:
     print("  '/load data/demo' de nap bo du lieu moi")
     print("  '/eval' de chay Precision@5 va Benchmark")
     print("  '/test' de chay bo kiem thu")
-    print("  '/exit' de thoat chuong trinh")
     print("======================================================")
 
     currentK = 5
@@ -462,7 +461,7 @@ def runEvaluationAndBenchMark(
     print(f"--- Trung binh Precision@{k} tren {len(items)} query = {sumPrecision / len(items):.4f} ---")
     print(f"==== BENCHMARK (K = {k}, Lap = {benchRuns} lan/query, Lay median, khong tinh snippet) ====")
     print(
-        f"{'Query':<28} | {'C/N':<7} | {'P':<5} | {'Base med(ms)':<13} | {'Idx med(ms)':<13} | Match"
+        f"{'Query':<28} | {'C/N':<9} | {'P':<5} | {'Base med(ms)':<13} | {'Idx med(ms)':<13} | Match"
     )
     print("------------------------------------------------------------------")
 

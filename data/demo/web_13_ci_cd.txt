@@ -1,0 +1,11 @@
+In software engineering, CI/CD or CICD is the combined practices of continuous integration (CI) and continuous delivery (CD) or, less often, continuous deployment. They are sometimes referred to collectively as continuous development or continuous software development.
+
+Continuous integration
+Frequent merging of several small changes into a main branch.
+Continuous delivery
+Producing software in short cycles with high speed and frequency so that reliable software can be released at any time, with a simple and repeatable deployment process when deciding to deploy.
+Continuous deployment
+Automatic rollout of new software functionality.
+When these three processes occur in order, they may be described as a "CI/CD pipeline".
+
+CI/CD bridges the gaps between teams, development, and operation activities by enforcing automation in building, testing, and deployment of applications. CI/CD services compile the incremental code changes made by developers, then link and package them into software deliverables. Automated tests verify the software functionality, and automated deployment services deliver them to end users. The aim is to increase early defect discovery,...

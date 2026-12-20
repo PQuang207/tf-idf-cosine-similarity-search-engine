@@ -1,16 +1,48 @@
+# AI & Machine Learning
 machine learning neural network | ai_01_machine_learning.txt, ai_02_deep_learning.txt, ai_03_neural_network.txt, ai_04_cnn.txt, ai_11_gradient_descent.txt
 image recognition computer vision | ai_06_computer_vision.txt, ai_04_cnn.txt, ai_02_deep_learning.txt
-natural language processing text | ai_05_nlp.txt, ai_12_large_language_model.txt, ai_15_speech_recognition.txt
+natural language processing text | ai_05_nlp.txt, ai_12_large_language_model.txt, ai_15_speech_recognition.txt, math_16_tfidf.txt
 reinforcement learning reward agent | ai_07_reinforcement_learning.txt, ai_01_machine_learning.txt
+
+# Lap trinh & Thuat toan
 c++ object oriented programming | prog_01_cpp.txt, prog_06_oop.txt, prog_02_csharp.txt, prog_04_java.txt
 c# microsoft programming language | prog_02_csharp.txt, prog_06_oop.txt
 sorting algorithm quicksort | prog_08_sorting_algorithm.txt, prog_09_quicksort.txt, prog_10_binary_search.txt
-hash table key lookup | prog_11_hash_table.txt, dbos_05_db_index.txt
-tcp ip internet packet routing | net_02_tcp.txt, net_03_ip.txt, net_01_computer_network.txt, net_06_routing.txt, net_04_http.txt
-encryption security firewall | net_15_computer_security.txt, net_08_public_key_crypto.txt, net_09_tls.txt, net_07_firewall.txt, net_10_vpn.txt
-sql relational database transaction | dbos_03_sql.txt, dbos_02_relational_db.txt, dbos_07_db_transaction.txt, dbos_06_acid.txt, dbos_01_database.txt
+hash table key lookup | prog_11_hash_table.txt, dbos_05_db_index.txt, math_24_bloom_filter.txt, math_23_b_tree.txt
 
+# Mang may tinh & Bao mat co ban
+tcp ip internet packet routing | net_02_tcp.txt, net_03_ip.txt, net_01_computer_network.txt, net_06_routing.txt, net_04_http.txt
+encryption security firewall | net_15_computer_security.txt, net_08_public_key_crypto.txt, net_09_tls.txt, net_07_firewall.txt, net_10_vpn.txt, sec_01_aes.txt, sec_02_rsa.txt, sec_19_ids.txt, sec_22_ssh.txt
+encrypting networks security | net_08_public_key_crypto.txt, net_09_tls.txt, net_15_computer_security.txt, net_10_vpn.txt, sec_01_aes.txt, sec_02_rsa.txt, sec_05_zero_trust.txt, sec_22_ssh.txt
+
+# Co so du lieu & He dieu hanh
+sql relational database transaction | dbos_03_sql.txt, dbos_02_relational_db.txt, dbos_07_db_transaction.txt, dbos_06_acid.txt, dbos_01_database.txt
 operating system process thread deadlock | dbos_09_operating_system.txt, dbos_12_process.txt, dbos_13_thread.txt, dbos_16_deadlock.txt, dbos_15_scheduling.txt
-computer data system | dbos_01_database.txt, dbos_09_operating_system.txt, net_01_computer_network.txt, net_15_computer_security.txt, dbos_14_file_system.txt
-encrypting networks security | net_08_public_key_crypto.txt, net_09_tls.txt, net_15_computer_security.txt, net_10_vpn.txt
-coding compiler ram | prog_14_compiler.txt, dbos_11_virtual_memory.txt, prog_01_cpp.txt, prog_03_python.txt
+
+# Truy van tong hop da linh vuc
+computer data system | dbos_01_database.txt, dbos_09_operating_system.txt, net_01_computer_network.txt, net_15_computer_security.txt, dbos_14_file_system.txt, dbos_08_data_warehouse.txt, hw_01_cpu.txt, hw_14_von_neumann.txt
+coding compiler ram | prog_14_compiler.txt, dbos_11_virtual_memory.txt, prog_01_cpp.txt, prog_03_python.txt, hw_03_ram.txt, hw_04_cpu_cache.txt
+
+# Phan cung & Kien truc may tinh
+cpu cache instruction pipeline processor | hw_01_cpu.txt, hw_04_cpu_cache.txt, hw_17_pipelining.txt, hw_10_instruction_set.txt, hw_18_multicore.txt, hw_09_microprocessor.txt
+gpu semiconductor transistor microprocessor | hw_02_gpu.txt, hw_07_transistor.txt, hw_08_semiconductor.txt, hw_09_microprocessor.txt, hw_15_fpga.txt, hw_16_asic.txt
+
+# Cong nghe phan mem, Web & DevOps
+docker kubernetes container microservices devops | web_10_docker.txt, web_11_kubernetes.txt, web_09_microservices.txt, web_12_devops.txt, web_13_ci_cd.txt, net_13_cloud_computing.txt
+html css javascript web browser api | web_01_html.txt, web_02_css.txt, web_03_web_browser.txt, prog_05_javascript.txt, web_08_api.txt, web_04_rest.txt
+
+# An toan thong tin & Mat ma hoc
+sql injection cross site scripting web attack | sec_06_sql_injection.txt, sec_07_xss.txt, sec_08_csrf.txt, sec_11_malware.txt, sec_18_penetration_test.txt
+oauth token authentication digital signature | sec_15_oauth.txt, sec_16_jwt.txt, sec_17_mfa.txt, sec_04_digital_signature.txt, sec_02_rsa.txt
+
+# Toan hoc, Khoa hoc du lieu & Thuat toan
+tf idf cosine similarity information retrieval | math_16_tfidf.txt, math_17_cosine_similarity.txt, math_14_information_theory.txt, math_15_entropy.txt, ai_05_nlp.txt
+dijkstra shortest path graph breadth first search | math_18_dijkstra.txt, math_19_astar.txt, math_20_bfs.txt, math_21_dfs.txt, prog_12_graph_theory.txt
+
+# Khoa hoc tu nhien
+black hole gravitational wave general relativity | sci_09_black_hole.txt, sci_14_gravitational_wave.txt, sci_02_general_relativity.txt, sci_10_big_bang.txt, sci_13_dark_matter.txt
+dna crispr gene evolution biology | sci_15_dna.txt, sci_16_crispr.txt, sci_18_evolution.txt, sci_19_immune_system.txt, sci_17_photosynthesis.txt
+
+# Kinh te & Tai chinh
+inflation central bank monetary policy interest rate | econ_03_inflation.txt, econ_08_central_bank.txt, econ_06_monetary_policy.txt, econ_11_interest_rate.txt, econ_01_macroeconomics.txt
+stock market bond venture capital ipo | econ_09_stock_market.txt, econ_10_bond_finance.txt, econ_16_venture_capital.txt, econ_17_ipo.txt, econ_22_cryptocurrency.txt
