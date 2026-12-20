@@ -34,9 +34,8 @@ def computeIDF(df: dict[str, int], totalDocsN: int) -> dict[str, float]:
     idf: dict[str, float] = {}
     if totalDocsN <= 0:
         return idf
-    Ndouble = float(totalDocsN)
     for word, docFreq in df.items():
-        idf[word] = math.log((Ndouble + 1.0) / (float(docFreq) + 1.0)) + 1.0
+        idf[word] = math.log((float(totalDocsN) + 1.0) / (float(docFreq) + 1.0)) + 1.0
     return idf
 
 
