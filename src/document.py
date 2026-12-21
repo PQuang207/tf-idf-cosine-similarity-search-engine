@@ -37,12 +37,12 @@ def readAllTxtFiles(folderPath: str) -> list[RawFile]:
         RuntimeError: Neu `folderPath` khong ton tai hoac khong phai thu muc.
     """
     folder = Path(folderPath)
-    if not folder.exists() or not folder.is_dir():  # Kiem tra ton tai duong dan va co phai thu muc khong
+    if not folder.exists() or not folder.is_dir(): 
         raise RuntimeError(f"Loi: Thu muc '{folderPath}' khong ton tai!")
 
     filePaths: list[Path] = []
     for entry in folder.iterdir():
-        if entry.is_file() and entry.suffix == ".txt":  # Kiem tra co phai file va la file co duoi .txt
+        if entry.is_file() and entry.suffix == ".txt":
             filePaths.append(entry)
 
     filePaths.sort(key=lambda p: p.name)

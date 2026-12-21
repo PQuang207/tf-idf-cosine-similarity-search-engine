@@ -288,12 +288,12 @@ def runAllTests(toyFolder: str, stopWordsPath: str) -> None:
 
     qNet = {"net": 1.0}
     sn1 = SearchEngine.generateSnippet("The internet connects every global computer to a local Net!", qNet, 10)
-    assert "Net!" in sn1  # Giu dung chu hoa goc va khop dung token "Net"
-    assert "internet" not in sn1  # Khong khop nham o dau cau
+    assert "Net!" in sn1 
+    assert "internet" not in sn1
 
     qMachine = {"machine": 1.0}
     sn2 = SearchEngine.generateSnippet("Machine", qMachine, 60)
-    assert sn2 == "Machine"  # Tu nam sat ca dau lan cuoi file khong bi out_of_range
+    assert sn2 == "Machine" 
 
     tmpDir = Path(toyFolder).parent / "_tmp_test_phase4"
     shutil.rmtree(tmpDir, ignore_errors=True)
@@ -320,8 +320,8 @@ def runAllTests(toyFolder: str, stopWordsPath: str) -> None:
     tieRes = tieEngine.searchIndexed("machine learning", 5)
     assert len(tieRes.results) == 2
     assert isClose(tieRes.results[0].score, tieRes.results[1].score, 1e-9)
-    assert tieRes.results[0].documentId == 0  # a_first.txt
-    assert tieRes.results[1].documentId == 1  # b_second.txt
+    assert tieRes.results[0].documentId == 0 
+    assert tieRes.results[1].documentId == 1
     shutil.rmtree(tmpDir, ignore_errors=True)
 
     print("[PASS] Tat ca cac bai kiem thu Chang 1-4 (Tokenize, TF-IDF, Baseline==Indexed, Snippet, Tie, Edge cases) deu dat 100%!\n")
